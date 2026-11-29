@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class AllyAgent : SteeringAgent
@@ -11,15 +12,16 @@ public class AllyAgent : SteeringAgent
 
 	private const float SharedTargetDuration = 3.0f;
 
-	protected override void InitialiseFromAwake()
-	{
-		gameObject.AddComponent<WanderBehaviour>();
-		gameObject.AddComponent<SeekToMouse>().enabled = false;
+
+	protected override void InitialiseFromAwake() {
+		throw new System.NotImplementedException();
 	}
 
 	protected override void CooperativeArbitration(float deltaTime)
 	{
-		base.CooperativeArbitration(deltaTime);
+		//base.CooperativeArbitration(deltaTime);
+
+		SteeringVelocity = Vector3.zero;
 
 		nearestEnemy = GetNearestAgent(transform.position, GameData.Instance.enemies);
 		if (nearestEnemy != null)
@@ -33,39 +35,14 @@ public class AllyAgent : SteeringAgent
 			}
 		}
 
-		if (Input.GetKeyDown(KeyCode.Alpha1))
-		{
-			attackType = Attack.AttackType.Melee;
-		}
-		if (Input.GetKeyDown(KeyCode.Alpha2))
-		{
-			attackType = Attack.AttackType.AllyGun;
-		}
-		if (Input.GetKeyDown(KeyCode.Alpha3))
-		{
-			attackType = Attack.AttackType.AllyRocket;
-		}
-		if (Input.GetKeyDown(KeyCode.Alpha4))
-		{
-			attackType = Attack.AttackType.Grenade;
-		}
-		if (Input.GetKey(KeyCode.Space))
-		{
-			if(attackType == Attack.AttackType.AllyRocket && GameData.Instance.AllyRocketsAvailable <= 0)
-			{
-				attackType = Attack.AttackType.AllyGun;
+
+		WeightedSteeringBehaviour[] behaviours = GetComponents<WeightedSteeringBehaviour>();
+
+		foreach (WeightedSteeringBehaviour behaviour in behaviours) {
+			if (behaviour.enabled) {
+				SteeringVelocity += behaviour.UpdateBehaviour(this) * behaviour.weight;
 			}
-
-			AttackWith(attackType);
 		}
-		if(Input.GetMouseButtonDown(1))
-		{
-			SteeringVelocity = Vector3.zero;
-			CurrentVelocity = Vector3.zero;
-			//var seekToMouse = GetComponent<SeekToMouse>();
-			//seekToMouse.enabled = !seekToMouse.enabled;
-		}
-
 
 	}
 
