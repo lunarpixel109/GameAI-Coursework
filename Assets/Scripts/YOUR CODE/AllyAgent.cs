@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class AllyAgent : SteeringAgent
 {
-	private Attack.AttackType attackType = Attack.AttackType.AllyGun;
+	protected Attack.AttackType attackType = Attack.AttackType.AllyGun;
 	private SteeringAgent nearestEnemy;
 
 	public static SteeringAgent SharedEnemyTarget { get; private set; }
@@ -12,9 +12,11 @@ public class AllyAgent : SteeringAgent
 
 	private const float SharedTargetDuration = 3.0f;
 
+	public WeightedSteeringBehaviour[] WeightedSteeringBehaviours;
+
 
 	protected override void InitialiseFromAwake() {
-		throw new System.NotImplementedException();
+		WeightedSteeringBehaviours = GetComponents<WeightedSteeringBehaviour>();
 	}
 
 	protected override void CooperativeArbitration(float deltaTime)
@@ -31,7 +33,7 @@ public class AllyAgent : SteeringAgent
 			{
 				SharedEnemyTarget = nearestEnemy;
 				sharedTargetExpiresAt = Time.time + SharedTargetDuration;
-				AttackWith(Attack.AttackType.AllyGun);
+				AttackWith(attackType);
 			}
 		}
 
@@ -44,6 +46,11 @@ public class AllyAgent : SteeringAgent
 			}
 		}
 
+	}
+
+
+	public float GetMaxAllowedSpeed() {
+		return SteeringAgent.GetMaxSpeedAllowed(this);
 	}
 
 	protected override void UpdateDirection()

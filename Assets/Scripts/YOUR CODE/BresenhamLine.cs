@@ -55,20 +55,20 @@ static class Helpers {
     public static Vector3 EstimateNormal(Vector2Int hitCell, Vector2Int previousCell) {
         Vector2Int step = previousCell - hitCell;
 
-        if (step.x != 0 && step.y == 0) {
+        if (step.x == 0 && step.y != 0) {
             return new Vector3(Mathf.Sign(step.x), 0, 0);
         }
 
-        if (step.y != 0 && step.x != 0) {
+        if (step.y == 0 && step.x != 0) {
             return new Vector3(0, Mathf.Sign(step.y), 0);
         }
 
-        if (!GameData.Instance.Map.IsNavigatable(hitCell.x + step.x, hitCell.y)) {
+        if (GameData.Instance.Map.IsNavigatable(hitCell.x + step.x, hitCell.y)) {
             return new Vector3(Mathf.Sign(step.x), 0, 0);
         }
 
-        if (!GameData.Instance.Map.IsNavigatable(hitCell.x, hitCell.y + step.y)) {
-            return new Vector3(Mathf.Sign(step.x), 0, 0);
+        if (GameData.Instance.Map.IsNavigatable(hitCell.x, hitCell.y + step.y)) {
+            return new Vector3(0, Mathf.Sign(step.y), 0);
         }
 
         return new Vector3(step.x, step.y, 0).normalized;

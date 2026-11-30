@@ -4,25 +4,93 @@ using UnityEngine;
 // AI Used to generate pseudocode for the Avoid Behaviour. The code itself has been written by me.
 public class AvoidBehaviour: WeightedSteeringBehaviour {
 
-    [SerializeField] private float baseLength = 2;
-    [SerializeField] private float scalingFactor = 1;
-    [SerializeField] private float baseAngle = 3;
+    [SerializeField] private float baseLength = 5;
+    [SerializeField] private float scalingFactor = 1.25f;
+
+    [SerializeField] private float sideScale = 0.7f;
+    [SerializeField] private float whiskerAngle = 35 * Mathf.Deg2Rad;
+
+
+
+    private Vector3 storedHeading = Vector3.zero;
 
     public override Vector3 UpdateBehaviour(SteeringAgent steeringAgent) {
-        Vector3 heading = steeringAgent.CurrentVelocity.normalized;
-        float feelerLength = baseLength + heading.magnitude * scalingFactor;
 
+        if (!Mathf.Approximately(steeringAgent.CurrentVelocity.magnitude, 0)) {
+            storedHeading = steeringAgent.CurrentVelocity.normalized;
+        }
+
+        Vector3 heading = storedHeading;
+
+        Vector3 leftFeeler = Rotate2D(heading, -whiskerAngle);
+        Vector3 rightFeeler = Rotate2D(heading, whiskerAngle);
+
+        float feelerLength = baseLength + (steeringAgent.CurrentVelocity.magnitude * scalingFactor);
+
+
+        (bool, float, Vector3) leftResult = CastFeeler(leftFeeler, feelerLength * sideScale);
+        (bool, float, Vector3) rightResult = CastFeeler(rightFeeler, feelerLength * sideScale);
+        (bool, float, Vector3) centerResult = CastFeeler(heading, feelerLength);
+
+        Vector3 avoidDirection = Vector3.zero;
+        Vector3 sideways = Vector3.zero;
+        Vector3 slideTowards = Vector3.zero;
+        float strength = 0;
+
+        if (!leftResult.Item1 && !rightResult.Item1 && !centerResult.Item1) {
+            desiredVelocity = steeringAgent.CurrentVelocity;
+            steeringVelocity = Vector3.zero;
+            return Vector3.zero;
+        }
+
+        if (leftResult.Item1 && rightResult.Item1 && centerResult.Item1) {
+            avoidDirection = -heading;
+            strength = Mathf.Max(leftResult.Item2, rightResult.Item2, centerResult.Item2);
+        } else if (centerResult.Item1) {
+            sideways = new Vector3(-centerResult.Item3.y, centerResult.Item3.x);
+
+            if (leftResult.Item1 && !rightResult.Item1) {
+                slideTowards = rightFeeler;
+            } else if (!leftResult.Item1 && rightResult.Item1) {
+                slideTowards = leftFeeler;
+            } else {
+                slideTowards = heading;
+            }
+
+            if (Vector3.Dot(sideways, slideTowards) < 0) {
+                sideways = -sideways;
+            }
+            avoidDirection = Vector3.Normalize(centerResult.Item3 + sideways);
+            strength = centerResult.Item2;
+
+        }
+        else {
+            Vector3 push = leftResult.Item3 * leftResult.Item2 + rightResult.Item3 * rightResult.Item2;
+            avoidDirection = Vector3.Normalize(push);
+            strength = Mathf.Max(leftResult.Item2, rightResult.Item2);
+        }
+
+        if (Mathf.Approximately(strength, 0)) {
+            avoidDirection = -heading;
+        }
+
+        desiredVelocity = avoidDirection * strength;
+        steeringVelocity = (desiredVelocity - steeringAgent.CurrentVelocity) * strength;
+        return steeringVelocity;
+    }
+
+    private (bool, float, Vector3) CastFeeler(Vector3 heading, float feelerLength) {
         Vector2Int startCell = new Vector2Int(Mathf.FloorToInt(transform.position.x), Mathf.FloorToInt(transform.position.y));
-        Vector2Int endCell = startCell + new Vector2Int(Mathf.FloorToInt(heading.x), Mathf.FloorToInt(heading.y)) * Mathf.FloorToInt(feelerLength);
+
+        Vector2 endPos = transform.position + heading * feelerLength;
+        Vector2Int endCell = new Vector2Int(Mathf.FloorToInt(endPos.x), Mathf.FloorToInt(endPos.y));
 
         List<Vector2Int> cells = Helpers.GetLineOfSight(startCell, endCell);
 
         Vector2Int lastCell = cells[^1];
 
         if (GameData.Instance.Map.IsNavigatable(lastCell.x, lastCell.y)) {
-            desiredVelocity = steeringAgent.CurrentVelocity;
-            steeringVelocity = Vector3.zero;
-            return steeringVelocity;
+            return (false, 0, Vector3.zero);
         }
 
         float totalSteps = Mathf.Max(Mathf.Abs(endCell.x - startCell.x), Mathf.Abs(endCell.y - startCell.y));
@@ -34,19 +102,22 @@ public class AvoidBehaviour: WeightedSteeringBehaviour {
         else strength = 1 - (stepsToHit / totalSteps);
 
         strength = Mathf.Clamp(strength, 0, 1);
-
-        Vector3 wallNormal = Helpers.EstimateNormal(lastCell, cells[^2]);
-
-        Vector3 sideways = new Vector3(-wallNormal.x, wallNormal.y);
-        if (Vector3.Dot(sideways, heading) > 0) {
-            sideways *= -1;
+        Vector3 wallNormal = Vector3.zero;
+        if (cells.Count >= 2) {
+            wallNormal = Helpers.EstimateNormal(lastCell, cells[^2]);
+        }
+        else {
+            wallNormal = -heading;
         }
 
-        Vector3 avoidDirection = Vector3.Normalize(sideways + wallNormal);
-
-        desiredVelocity = avoidDirection * SteeringAgent.GetMaxSpeedAllowed(steeringAgent);
-        steeringVelocity = (desiredVelocity + steeringVelocity) * strength;
-
-        return steeringVelocity;
+        return (true, strength, wallNormal);
     }
+
+    // Autocomplete filled this function
+    private Vector3 Rotate2D(Vector3 vector, float angle) {
+        float cos = Mathf.Cos(angle);
+        float sin = Mathf.Sin(angle);
+        return new Vector3(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos, 0);
+    }
+
 }
