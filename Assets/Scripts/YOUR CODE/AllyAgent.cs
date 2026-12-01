@@ -12,11 +12,19 @@ public class AllyAgent : SteeringAgent
 
 	private const float SharedTargetDuration = 3.0f;
 
-	public WeightedSteeringBehaviour[] WeightedSteeringBehaviours;
+	private WeightedSteeringBehaviour[] WeightedSteeringBehaviours;
 
 
 	protected override void InitialiseFromAwake() {
+
+	}
+
+	// Make sure we create the list of behaviours after Awake has been called on all components
+	// as to not rely on remembering to call the base function in the correct place.
+	protected override void InitialiseFromStart() {
 		WeightedSteeringBehaviours = GetComponents<WeightedSteeringBehaviour>();
+
+
 	}
 
 	protected override void CooperativeArbitration(float deltaTime)
@@ -37,12 +45,10 @@ public class AllyAgent : SteeringAgent
 			}
 		}
 
-
-		WeightedSteeringBehaviour[] behaviours = GetComponents<WeightedSteeringBehaviour>();
-
-		foreach (WeightedSteeringBehaviour behaviour in behaviours) {
+		foreach (WeightedSteeringBehaviour behaviour in WeightedSteeringBehaviours) {
 			if (behaviour.enabled) {
 				SteeringVelocity += behaviour.UpdateBehaviour(this) * behaviour.weight;
+				behaviour.DebugDraw(this); // Draw Debug lines
 			}
 		}
 

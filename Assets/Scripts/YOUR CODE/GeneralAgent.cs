@@ -14,7 +14,7 @@ public class GeneralAgent : AllyAgent
 
     protected override void CooperativeArbitration(float deltaTime) {
 
-        attackType = Attack.AttackType.AllyRocket;
+        attackType = Attack.AttackType.AllyGun;
 
         base.CooperativeArbitration(deltaTime);
     }

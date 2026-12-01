@@ -4,8 +4,8 @@ using UnityEngine;
 // AI Used to generate pseudocode for the Avoid Behaviour. The code itself has been written by me.
 public class AvoidBehaviour: WeightedSteeringBehaviour {
 
-    [SerializeField] private float baseLength = 5;
-    [SerializeField] private float scalingFactor = 1.25f;
+    [SerializeField] private float baseLength = 2;
+    [SerializeField] private float scalingFactor = 1f;
 
     [SerializeField] private float sideScale = 0.7f;
     [SerializeField] private float whiskerAngle = 35 * Mathf.Deg2Rad;
@@ -74,7 +74,7 @@ public class AvoidBehaviour: WeightedSteeringBehaviour {
             avoidDirection = -heading;
         }
 
-        desiredVelocity = avoidDirection * strength;
+        desiredVelocity = avoidDirection * SteeringAgent.GetMaxSpeedAllowed(steeringAgent);
         steeringVelocity = (desiredVelocity - steeringAgent.CurrentVelocity) * strength;
         return steeringVelocity;
     }
@@ -118,6 +118,14 @@ public class AvoidBehaviour: WeightedSteeringBehaviour {
         float cos = Mathf.Cos(angle);
         float sin = Mathf.Sin(angle);
         return new Vector3(vector.x * cos - vector.y * sin, vector.x * sin + vector.y * cos, 0);
+    }
+
+    public override void DebugDraw(SteeringAgent steeringAgent) {
+        base.DebugDraw(steeringAgent);
+
+        DebugDrawLine("Left Feeler " + GetType().Name, transform.position, transform.position + Rotate2D(storedHeading, -whiskerAngle) * (baseLength + (steeringAgent.CurrentVelocity.magnitude * scalingFactor) * sideScale), Color.purple);
+        DebugDrawLine("Right Feeler " + GetType().Name, transform.position, transform.position + Rotate2D(storedHeading, whiskerAngle) * (baseLength + (steeringAgent.CurrentVelocity.magnitude * scalingFactor) * sideScale), Color.purple);
+        DebugDrawLine("Forward Feeler " + GetType().Name, transform.position, transform.position + storedHeading * (baseLength + (steeringAgent.CurrentVelocity.magnitude * scalingFactor)), Color.purple);
     }
 
 }

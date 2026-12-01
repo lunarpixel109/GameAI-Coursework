@@ -6,7 +6,8 @@ public class PawnAgent: AllyAgent {
 
     private ArriveBehaviour arrive;
 
-    void Start() {
+
+    protected override void InitialiseFromStart() {
         general = GetNearestAgent(transform.position, GameData.Instance.allies.FindAll(agent => agent is GeneralAgent)) as GeneralAgent;
     }
 
