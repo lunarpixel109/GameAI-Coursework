@@ -9,15 +9,6 @@ public class ArriveBehaviour: WeightedSteeringBehaviour {
 
     public override Vector3 UpdateBehaviour(SteeringAgent steeringAgent) {
 
-        PawnAgent pawnAgent = steeringAgent as PawnAgent;
-        if (pawnAgent == null) {
-            desiredVelocity = Vector3.zero;
-            steeringVelocity = Vector3.zero;
-            Debug.LogError("ArriveBehaviour can only be used with PawnAgent.");
-
-            return Vector3.zero;
-        }
-
 
         Vector3 toTarget = targetPosition - transform.position;
         float distance = toTarget.magnitude;

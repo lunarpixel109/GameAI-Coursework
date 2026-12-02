@@ -12,10 +12,43 @@ public class AllyAgent : SteeringAgent
 
 	private const float SharedTargetDuration = 3.0f;
 
+	private float _fsmUpdateTimer = 0.0f;
+	private float _fsmUpdateFreqency = 5f; // Update the FSM at 5Hz
+
 	private WeightedSteeringBehaviour[] WeightedSteeringBehaviours;
 
+	private Role _role;
+
+	public StateMachineRunner StateMachineRunner { get; private set; }
+
+	public Attack.AttackType AttackType {
+		get => attackType;
+	}
+
+	private AllyAgent _general = null;
+
+	public AllyAgent General {
+		get => _general;
+	}
 
 	protected override void InitialiseFromAwake() {
+		StateMachineRunner = GetComponent<StateMachineRunner>();
+		if (StateMachineRunner == null) {
+			StateMachineRunner = gameObject.AddComponent<StateMachineRunner>();
+		}
+
+		gameObject.AddComponent<WanderBehaviour>().weight = 0.7f;
+		gameObject.AddComponent<WanderBehaviour>().enabled = false;
+
+		gameObject.AddComponent<PathfindBehaviour>().weight = 0.7f;
+		gameObject.GetComponent<PathfindBehaviour>().enabled = false;
+
+		gameObject.AddComponent<ArriveBehaviour>().weight = 0.7f;
+		gameObject.GetComponent<ArriveBehaviour>().enabled = false;
+
+
+		gameObject.AddComponent<AvoidBehaviour>().weight = 1f;
+		gameObject.AddComponent<AvoidBehaviour>().enabled = false;
 
 	}
 
@@ -24,6 +57,17 @@ public class AllyAgent : SteeringAgent
 	protected override void InitialiseFromStart() {
 		WeightedSteeringBehaviours = GetComponents<WeightedSteeringBehaviour>();
 
+		_role = Role.Pawn;
+
+		AllyAgent requestedGeneral = GameManager.Instance.RequestGeneral(this);
+
+		if (requestedGeneral == this) {
+			UpdateRole(Role.General);
+		}
+
+
+
+		base.InitialiseFromStart();
 
 	}
 
@@ -33,17 +77,7 @@ public class AllyAgent : SteeringAgent
 
 		SteeringVelocity = Vector3.zero;
 
-		nearestEnemy = GetNearestAgent(transform.position, GameData.Instance.enemies);
-		if (nearestEnemy != null)
-		{
-			float distanceToEnemy = (nearestEnemy.transform.position - transform.position).magnitude;
-			if (distanceToEnemy <= Attack.AllyGunData.range)
-			{
-				SharedEnemyTarget = nearestEnemy;
-				sharedTargetExpiresAt = Time.time + SharedTargetDuration;
-				AttackWith(attackType);
-			}
-		}
+
 
 		foreach (WeightedSteeringBehaviour behaviour in WeightedSteeringBehaviours) {
 			if (behaviour.enabled) {
@@ -54,6 +88,14 @@ public class AllyAgent : SteeringAgent
 
 	}
 
+	public void UpdateGeneral(AllyAgent general) {
+		_general = general;
+	}
+
+	public void UpdateRole(Role newRole) {
+		_role = newRole;
+		StateMachineRunner.StateMachine = StateMachineFactory.CreateStateMachine(this, _role);
+	}
 
 	public float GetMaxAllowedSpeed() {
 		return SteeringAgent.GetMaxSpeedAllowed(this);
