@@ -5,18 +5,24 @@ public class SupportState : StateBase
 
 
 
-    public override void Init(AllyAgent agent) {
-        base.Init(agent);
+    public override void Enter(AllyAgent agent) {
+        base.Enter(agent);
 
         attachedAgent.GetComponent<WanderBehaviour>().enabled = false;
+
         attachedAgent.GetComponent<PathfindBehaviour>().enabled = true;
+
+        AllyAgent closestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
+        if (closestInCombatGeneral != null) {
+            attachedAgent.GetComponent<PathfindBehaviour>().targetPosition = closestInCombatGeneral.transform.position;
+        }
 
     }
 
     public override bool UpdateAndEvaluate(out string transition) {
 
         SteeringAgent closestEnemy = SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
-        if ((closestEnemy != null) && ((closestEnemy.transform.position - attachedAgent.transform.position).magnitude < Attack.AllyRocketData.range)) {
+        if ((closestEnemy != null) && ((closestEnemy.transform.position - attachedAgent.transform.position).magnitude < Attack.AllyGunData.range)) {
             transition = "EngagingEnemy";
             return true;
         }
@@ -36,6 +42,6 @@ public class SupportState : StateBase
     }
 
     public override void Exit() {
-        throw new System.NotImplementedException();
+        attachedAgent.GetComponent<PathfindBehaviour>().enabled = false;
     }
 }

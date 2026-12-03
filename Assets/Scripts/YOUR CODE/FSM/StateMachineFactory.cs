@@ -22,8 +22,8 @@ public static class StateMachineFactory {
                 });
             case Role.Pawn:
                 return new StateMachine(agent, new Dictionary<string, StateBase>() {
-                    { "Attack", new PawnAttackState() },
-                    { "Rank", new RankState() }
+                    { "Rank", new RankState() },
+                    { "Attack", new PawnAttackState() }
                 }, new List<Transition>() {
                     new() { TransitionName = "Attack", FromState = "Rank", ToState = "Attack" },
                     new() { TransitionName = "Rank", FromState = "Attack", ToState = "Rank" }

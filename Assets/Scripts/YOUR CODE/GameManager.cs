@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using UnityEngine;
@@ -49,12 +50,46 @@ public class GameManager : MonoBehaviour {
     }
 
 
+
     private List<Order> _orders = new List<Order>(); // List of orders that generals have issued (parralel list to _generals)
 
 
     void Awake() {
+
+
+        if (Instance != null && Instance != this) {
+            Destroy(this.gameObject);
+        } else {
+            Instance = this;
+        }
+    }
+
+    private void Start() {
         allies = new List<AllyAgent>(FindObjectsByType<AllyAgent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
 
+        for(int i = 0; i < allies.Count; i++) {
+            AllyAgent ally = allies[i];
+            if (ally.Role == Role.General) {
+                _generals.Add(ally);
+                _orders.Add(new Order { targetCell = null, type = OrderType.StopAttack });
+            }
+        }
+
+        for (int i = 0; i < allies.Count; i++) {
+            AllyAgent ally = allies[i];
+            if (ally.Role == Role.Pawn) {
+                AllyAgent closestGeneral = GetClosestGeneral(ally.transform.position);
+                if (closestGeneral != null) {
+                    int generalIndex = _generals.IndexOf(closestGeneral);
+                    _pawns[ally] = generalIndex;
+                    ally.UpdateGeneral(closestGeneral);
+                }
+            }
+        }
+
+        foreach (AllyAgent ally in allies) {
+            ally.ToggleFSM(true);
+        }
 
     }
 
@@ -62,12 +97,21 @@ public class GameManager : MonoBehaviour {
 
         for (int i = 0; i < _generals.Count; i++) {
             AllyAgent general = _generals[i];
-            if (general == null) {
+            if (general == null || !general.gameObject.activeInHierarchy) {
                 // General has been destroyed or removed, handle promotion logic
                 PromotionLogic();
                 break; // Exit the loop to avoid modifying the list while iterating
             }
 
+        }
+
+        for (int i = 0; i < _pawns.Count; i++) {
+            AllyAgent pawn = new List<AllyAgent>(_pawns.Keys)[i];
+            if (pawn == null || !pawn.gameObject.activeInHierarchy || _generals.Contains(pawn)) {
+                // Pawn has been destroyed or removed, remove it from the dictionary
+                _pawns.Remove(pawn);
+                break; // Exit the loop to avoid modifying the dictionary while iterating
+            }
         }
 
     }
@@ -76,14 +120,15 @@ public class GameManager : MonoBehaviour {
     public AllyAgent RequestGeneral(AllyAgent requestingAlly) {
 
         AllyAgent closestGeneral = GetClosestGeneral(requestingAlly.transform.position);
-        if (closestGeneral == null) {
+        if (!closestGeneral.gameObject.activeInHierarchy) {
             #if UNITY_EDITOR
             Debug.LogWarning("No generals available to assign.");
             #endif
             // Run promotion logic
             PromotionLogic();
             closestGeneral = GetClosestGeneral(requestingAlly.transform.position);
-            if (closestGeneral == null) {
+            if (closestGeneral == null || !closestGeneral.gameObject.activeInHierarchy) {
+
 #if UNITY_EDITOR
                 Debug.LogWarning("No generals available even after promotion logic.");
 #endif
@@ -147,7 +192,7 @@ public class GameManager : MonoBehaviour {
 
         for (int i = 0; i < _generals.Count; i++) {
             AllyAgent general = _generals[i];
-            if (general != null) {
+            if (general == null || !general.gameObject.activeInHierarchy) {
                 // Get all pawns assigned to destroyed general
                 List<AllyAgent> assignedPawns = new List<AllyAgent>();
                 foreach (var kvp in _pawns) {
@@ -160,6 +205,14 @@ public class GameManager : MonoBehaviour {
                 if (assignedPawns.Count > 0) {
                     AllyAgent newGeneral = assignedPawns[0];
                     _generals[i] = newGeneral;
+                    newGeneral.UpdateRole(Role.General);
+                }
+
+                for (int j = 1; j < assignedPawns.Count; j++) {
+                    AllyAgent pawn = assignedPawns[j];
+                    AllyAgent newGeneral = _generals[i];
+                    _pawns[pawn] = i; // Reassign to the new general
+                    pawn.UpdateGeneral(newGeneral);
                 }
             }
         }

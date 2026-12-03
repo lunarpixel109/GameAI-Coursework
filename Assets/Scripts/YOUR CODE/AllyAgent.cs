@@ -10,6 +10,16 @@ public class AllyAgent : SteeringAgent
 	public static float SharedTargetExpiryTime => sharedTargetExpiresAt;
 	private static float sharedTargetExpiresAt;
 
+	public SteeringAgent CurrentlyEngaged {
+		get {
+			if (SharedEnemyTarget != null && Time.time <= sharedTargetExpiresAt) {
+				return SharedEnemyTarget;
+			} else {
+				return null;
+			}
+		}
+	}
+
 	private const float SharedTargetDuration = 3.0f;
 
 	private float _fsmUpdateTimer = 0.0f;
@@ -17,7 +27,7 @@ public class AllyAgent : SteeringAgent
 
 	private WeightedSteeringBehaviour[] WeightedSteeringBehaviours;
 
-	private Role _role;
+	protected Role _role;
 
 	public StateMachineRunner StateMachineRunner { get; private set; }
 
@@ -31,14 +41,17 @@ public class AllyAgent : SteeringAgent
 		get => _general;
 	}
 
+	public Role Role {
+		get => _role;
+	}
+
 	protected override void InitialiseFromAwake() {
-		StateMachineRunner = GetComponent<StateMachineRunner>();
-		if (StateMachineRunner == null) {
-			StateMachineRunner = gameObject.AddComponent<StateMachineRunner>();
-		}
+		StateMachineRunner = gameObject.AddComponent<StateMachineRunner>();
+		StateMachineRunner.StateMachine = _role == Role.General ? StateMachineFactory.CreateStateMachine(this, Role.General) : StateMachineFactory.CreateStateMachine(this, Role.Pawn);
+		StateMachineRunner.enabled = false;
 
 		gameObject.AddComponent<WanderBehaviour>().weight = 0.7f;
-		gameObject.AddComponent<WanderBehaviour>().enabled = false;
+		gameObject.GetComponent<WanderBehaviour>().enabled = false;
 
 		gameObject.AddComponent<PathfindBehaviour>().weight = 0.7f;
 		gameObject.GetComponent<PathfindBehaviour>().enabled = false;
@@ -50,6 +63,13 @@ public class AllyAgent : SteeringAgent
 		gameObject.AddComponent<AvoidBehaviour>().weight = 1f;
 		gameObject.AddComponent<AvoidBehaviour>().enabled = false;
 
+		gameObject.AddComponent<HoldDistanceBehaviour>().weight = 2f;
+		gameObject.GetComponent<HoldDistanceBehaviour>().enabled = false;
+
+	}
+
+	public void ToggleFSM(bool enable) {
+		StateMachineRunner.enabled = enable;
 	}
 
 	// Make sure we create the list of behaviours after Awake has been called on all components
@@ -86,6 +106,28 @@ public class AllyAgent : SteeringAgent
 			}
 		}
 
+		SteeringVelocity = new Vector3(SteeringVelocity.x, SteeringVelocity.y, 0.0f);
+
+		nearestEnemy = SteeringAgent.GetNearestAgent(transform.position, GameData.Instance.enemies);
+		float range = Attack.AllyGunData.range;
+		if (nearestEnemy != null && (nearestEnemy.transform.position - transform.position).magnitude <= range) {
+
+			SharedEnemyTarget = nearestEnemy;
+			sharedTargetExpiresAt = Time.time + SharedTargetDuration;
+			AttackWith(Attack.AttackType.AllyGun);
+		}
+
+
+		if (_role == Role.Pawn) {
+			gameObject.GetComponent<SpriteRenderer>().color = Color.green;
+		} else if (_role == Role.General) {
+			gameObject.GetComponent<SpriteRenderer>().color = Color.blue;
+		} else {
+			gameObject.GetComponent<SpriteRenderer>().color = Color.red;
+		}
+
+
+
 	}
 
 	public void UpdateGeneral(AllyAgent general) {
@@ -94,7 +136,10 @@ public class AllyAgent : SteeringAgent
 
 	public void UpdateRole(Role newRole) {
 		_role = newRole;
+		StateMachineRunner.StateMachine.states[StateMachineRunner.StateMachine.currentState].Exit();
+		StateMachineRunner.enabled = false;
 		StateMachineRunner.StateMachine = StateMachineFactory.CreateStateMachine(this, _role);
+		StateMachineRunner.enabled = true;
 	}
 
 	public float GetMaxAllowedSpeed() {

@@ -28,7 +28,7 @@ public class StateMachine {
     }
 
     public void Initialise() {
-        states[currentState].Init(attachedAgent);
+        states[currentState].Enter(attachedAgent);
     }
 
     public void Update() {
@@ -38,7 +38,7 @@ public class StateMachine {
                 Transition t = transitions.Find(t => t.TransitionName == transition);
                 states[currentState].Exit();
                 currentState = t.ToState;
-                states[currentState].Init(attachedAgent);
+                states[currentState].Enter(attachedAgent);
             }
         }
     }
@@ -47,7 +47,7 @@ public class StateMachine {
         if (states.ContainsKey(stateName)) {
             states[currentState].Exit();
             currentState = stateName;
-            states[currentState].Init(attachedAgent);
+            states[currentState].Enter(attachedAgent);
         }
     }
 

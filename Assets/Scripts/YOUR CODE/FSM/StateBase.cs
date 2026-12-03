@@ -9,7 +9,10 @@ public abstract class StateBase {
     /// It is used to enable and configure the relavant behaviours
     /// </summary>
     /// <param name="agent">The agent attached to the StateMachine</param>
-    public virtual void Init(AllyAgent agent) {
+    public virtual void Enter(AllyAgent agent) {
+
+        Debug.Log("Entered State: " + this.GetType().Name + " for agent: " + agent.name);
+
         attachedAgent = agent;
     }
 

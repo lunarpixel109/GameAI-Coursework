@@ -2,9 +2,9 @@ using UnityEngine;
 
 public class PatrolState : StateBase {
 
-    public override void Init(AllyAgent agent) {
+    public override void Enter(AllyAgent agent) {
 
-        base.Init(agent);
+        base.Enter(agent);
 
         GameManager.Instance.IssueOrder(attachedAgent, new () {
             targetCell = null,
@@ -20,7 +20,7 @@ public class PatrolState : StateBase {
         var nearestEnemy = SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
         if (nearestEnemy) {
             var distanceToEnemy = (nearestEnemy.transform.position - attachedAgent.transform.position).magnitude;
-            if (distanceToEnemy <= Attack.AllyRocketData.range) { // If the general can attack the enemy, transition to engaging state allowing the general to order pawns to attack the enemy
+            if (distanceToEnemy <= Attack.AllyGunData.range) { // If the general can attack the enemy, transition to engaging state allowing the general to order pawns to attack the enemy
                 transition = "EngagingEnemy";
                 return true;
             }
@@ -28,7 +28,7 @@ public class PatrolState : StateBase {
 
         AllyAgent clostestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
         if (clostestInCombatGeneral != null) {
-            transition = "InCombat";
+            transition = "SupportNeeded";
             return true;
         }
 

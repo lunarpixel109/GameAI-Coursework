@@ -1,12 +1,15 @@
 ﻿public class RankState: StateBase {
-    public override void Init(AllyAgent agent) {
-        base.Init(agent);
+    public override void Enter(AllyAgent agent) {
+        base.Enter(agent);
 
         attachedAgent.GetComponent<ArriveBehaviour>().enabled = true;
-        attachedAgent.GetComponent<ArriveBehaviour>().targetPosition = attachedAgent.transform.position;
+
     }
 
     public override bool UpdateAndEvaluate(out string transition) {
+
+        attachedAgent.GetComponent<ArriveBehaviour>().targetPosition = attachedAgent.General.transform.position;
+
 
         Order? currentOrder = GameManager.Instance.RequestOrder(attachedAgent);
         if (currentOrder == null) {

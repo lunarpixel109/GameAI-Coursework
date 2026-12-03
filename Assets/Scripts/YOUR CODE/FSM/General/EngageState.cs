@@ -2,12 +2,15 @@ using UnityEngine;
 
 public class EngageState : StateBase {
 
-    public override void Init(AllyAgent agent) {
-        base.Init(agent);
+    public override void Enter(AllyAgent agent) {
+        base.Enter(agent);
 
         attachedAgent.GetComponent<WanderBehaviour>().enabled = false;
         attachedAgent.GetComponent<PathfindBehaviour>().enabled = false;
         attachedAgent.GetComponent<AvoidBehaviour>().enabled = false;
+        attachedAgent.GetComponent<ArriveBehaviour>().enabled = false;
+
+        attachedAgent.GetComponent<HoldDistanceBehaviour>().enabled = true;
     }
 
     public override bool UpdateAndEvaluate(out string transition) {
@@ -18,7 +21,6 @@ public class EngageState : StateBase {
             transition = "EnemyDefeated";
             return true;
         }
-
 
 
         transition = "";

@@ -17,12 +17,17 @@ public class StateMachineRunner: MonoBehaviour {
     }
 
     void OnEnable() {
-        StateMachine.Initialise();
+        if (StateMachine != null) {
+            StateMachine.Initialise();
+        }
     }
 
 
 
     void Update() {
+
+        if (StateMachine == null) return;
+
         _updateTimer += Time.deltaTime;
         if (_updateTimer >= 1f / updateFrequency) {
             _updateTimer = 0f;
