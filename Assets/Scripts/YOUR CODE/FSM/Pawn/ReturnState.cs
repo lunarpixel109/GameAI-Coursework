@@ -1,5 +1,11 @@
-﻿public class ReturnState : StateBase {
+﻿using Unity.Profiling;
 
+public class ReturnState : StateBase {
+
+    static ProfilerMarker _profilerMarkerUpdate = new ProfilerMarker("ReturnState.UpdateAndEvaluate");
+
+    public int minTicksInReturn = 15;
+    private int ticksInReturn = 0;
 
 
     public override void Enter(AllyAgent agent) {
@@ -13,14 +19,19 @@
     }
 
     public override bool UpdateAndEvaluate(out string transition) {
+        using (_profilerMarkerUpdate.Auto()) {
 
-        if (Helpers.HasLineOfSight(attachedAgent.transform.position, attachedAgent.General.transform.position)) {
-            transition = "BackInRange";
-            return true;
+            ticksInReturn++;
+            if (ticksInReturn >= minTicksInReturn &&
+                ((Helpers.HasLineOfSight(attachedAgent.transform.position, attachedAgent.General.transform.position) ||
+                  (attachedAgent.transform.position - attachedAgent.General.transform.position).magnitude < 4f))) {
+                transition = "BackInRange";
+                return true;
+            }
+
+            transition = "";
+            return false;
         }
-        transition = "";
-        return false;
-
     }
 
     public override void Exit() {

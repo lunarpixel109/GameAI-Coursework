@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 
 public class AllyAgent : SteeringAgent
@@ -44,6 +45,9 @@ public class AllyAgent : SteeringAgent
 	public Role Role {
 		get => _role;
 	}
+
+	static ProfilerMarker _cooperativeArbitrationMarker = new ProfilerMarker("Agent.CooperativeArbitration");
+
 
 	protected override void InitialiseFromAwake() {
 		StateMachineRunner = gameObject.AddComponent<StateMachineRunner>();
@@ -96,6 +100,8 @@ public class AllyAgent : SteeringAgent
 	{
 		//base.CooperativeArbitration(deltaTime);
 
+		_cooperativeArbitrationMarker.Begin();
+
 		SteeringVelocity = Vector3.zero;
 
 		AvoidBehaviour obstacleAvoidance = null;
@@ -115,7 +121,7 @@ public class AllyAgent : SteeringAgent
 				}
 				//obstacleAvoidanceSteering = obstacleAvoidance.UpdateBehaviour(this) * behaviour.weight;
 				SteeringVelocity += behaviour.UpdateBehaviour(this) * weight;
-				behaviour.DebugDraw(this);
+				//behaviour.DebugDraw(this);
 			}
 		}
 		SteeringVelocity = new Vector3(SteeringVelocity.x, SteeringVelocity.y, 0.0f);
@@ -139,7 +145,7 @@ public class AllyAgent : SteeringAgent
 			gameObject.GetComponent<SpriteRenderer>().color = Color.red;
 		}
 
-
+		_cooperativeArbitrationMarker.End();
 
 	}
 

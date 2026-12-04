@@ -1,6 +1,9 @@
-﻿using UnityEngine;
+﻿using Unity.Profiling;
+using UnityEngine;
 
 public class FarWanderState : StateBase {
+
+    static ProfilerMarker _profilerMarkerUpdate = new ProfilerMarker("FarWanderState.UpdateAndEvaluate");
 
     public int farWanderTicks = 0;
     public int maxFarWanderTicks = 150;
@@ -42,35 +45,45 @@ public class FarWanderState : StateBase {
 
 
     public override bool UpdateAndEvaluate(out string transition) {
-        farWanderTicks++;
+        using (_profilerMarkerUpdate.Auto()) {
+            // Evaluate the current state and determine if a transition is needed
 
-        if (farWanderTicks >= maxFarWanderTicks || (attachedAgent.transform.position - attachedAgent.GetComponent<PathfindBehaviour>().targetPosition).magnitude < 1.0f) {
-            transition = "FarWanderComplete";
-            return true;
-        }
 
-        // Do Enemy checks
-        SteeringAgent closestEnemy = SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
-        if (closestEnemy != null) {
-            bool hasLineOfSight = Helpers.HasLineOfSight(attachedAgent.transform.position, closestEnemy.transform.position);
-            var distanceToEnemy = (closestEnemy.transform.position - attachedAgent.transform.position).magnitude;
-            if (distanceToEnemy <= Attack.AllyGunData.range && hasLineOfSight) { // If the general can attack the enemy, transition to engaging state allowing the general
-                // to order pawns to attack the enemy
-                transition = "EngagingEnemy";
+            farWanderTicks++;
+
+            if (farWanderTicks >= maxFarWanderTicks ||
+                (attachedAgent.transform.position - attachedAgent.GetComponent<PathfindBehaviour>().targetPosition)
+                .magnitude < 1.0f) {
+                transition = "FarWanderComplete";
                 return true;
             }
-        }
 
-        // Do Support checks
-        AllyAgent closestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
-        if (closestInCombatGeneral != null) {
-            // If there is an in-combat general, transition to supporting state
-            transition = "SupportNeeded";
-            return true;
-        }
+            // Do Enemy checks
+            SteeringAgent closestEnemy =
+                SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
+            if (closestEnemy != null) {
+                bool hasLineOfSight =
+                    Helpers.HasLineOfSight(attachedAgent.transform.position, closestEnemy.transform.position);
+                var distanceToEnemy = (closestEnemy.transform.position - attachedAgent.transform.position).magnitude;
+                if (distanceToEnemy <= Attack.AllyGunData.range && hasLineOfSight) {
+                    // If the general can attack the enemy, transition to engaging state allowing the general
+                    // to order pawns to attack the enemy
+                    transition = "EngagingEnemy";
+                    return true;
+                }
+            }
 
-        transition = "";
-        return false;
+            // Do Support checks
+            AllyAgent closestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
+            if (closestInCombatGeneral != null) {
+                // If there is an in-combat general, transition to supporting state
+                transition = "SupportNeeded";
+                return true;
+            }
+
+            transition = "";
+            return false;
+        }
     }
 
     public override void Exit() {

@@ -1,9 +1,10 @@
+using Unity.Profiling;
 using UnityEngine;
 
 public class SupportState : StateBase
 {
 
-
+    static ProfilerMarker _profilerMarkerUpdate = new ProfilerMarker("SupportState.UpdateAndEvaluate");
 
     public override void Enter(AllyAgent agent) {
         base.Enter(agent);
@@ -21,26 +22,35 @@ public class SupportState : StateBase
 
     public override bool UpdateAndEvaluate(out string transition) {
 
-        SteeringAgent closestEnemy = SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
-        bool hasLineOfSight = closestEnemy != null && Helpers.HasLineOfSight(attachedAgent.transform.position, closestEnemy.transform.position);
-        if ((closestEnemy != null) && ((closestEnemy.transform.position - attachedAgent.transform.position).magnitude < Attack.AllyGunData.range) && hasLineOfSight) {
-            transition = "EngagingEnemy";
-            return true;
-        }
+        using (_profilerMarkerUpdate.Auto()) {
 
-        AllyAgent closestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
-        if (closestInCombatGeneral != null && (attachedAgent.transform.position - closestInCombatGeneral.transform.position).magnitude < 2.0f) {
-            transition = "ArrivedAtSupport";
-            return true;
-        }
+            SteeringAgent closestEnemy =
+                SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
+            bool hasLineOfSight = closestEnemy != null &&
+                                  Helpers.HasLineOfSight(attachedAgent.transform.position,
+                                      closestEnemy.transform.position);
+            if ((closestEnemy != null) &&
+                ((closestEnemy.transform.position - attachedAgent.transform.position).magnitude <
+                 Attack.AllyGunData.range) && hasLineOfSight) {
+                transition = "EngagingEnemy";
+                return true;
+            }
 
-        if (closestInCombatGeneral == null) {
-            transition = "SupportCancelled";
-            return true;
-        }
+            AllyAgent closestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
+            if (closestInCombatGeneral != null &&
+                (attachedAgent.transform.position - closestInCombatGeneral.transform.position).magnitude < 2.0f) {
+                transition = "ArrivedAtSupport";
+                return true;
+            }
 
-        transition = "";
-        return false;
+            if (closestInCombatGeneral == null) {
+                transition = "SupportCancelled";
+                return true;
+            }
+
+            transition = "";
+            return false;
+        }
     }
 
     public override void Exit() {

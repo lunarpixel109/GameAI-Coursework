@@ -32,7 +32,7 @@ public static class StateMachineFactory {
                     new() { TransitionName = "Attack", FromState = "Rank", ToState = "Attack" },
                     new() { TransitionName = "FallBack", FromState = "Attack", ToState = "Rank" },
                     new() { TransitionName = "Return", FromState = "Any", ToState = "Return" },
-                    new() { TransitionName = "BackInRange", FromState = "Return", ToState = "Return" },
+                    new() { TransitionName = "BackInRange", FromState = "Return", ToState = "Rank" },
                 });
 
             default:

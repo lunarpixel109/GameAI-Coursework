@@ -1,7 +1,10 @@
 ﻿using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 
 public class FlockingBehaviour: WeightedSteeringBehaviour {
+
+    static ProfilerMarker _profilerMarker = new ProfilerMarker("FlockingBehaviour.UpdateBehaviour");
 
     List<AllyAgent> neighbours = new List<AllyAgent>();
 
@@ -53,31 +56,32 @@ public class FlockingBehaviour: WeightedSteeringBehaviour {
     }
 
     public override Vector3 UpdateBehaviour(SteeringAgent steeringAgent) {
-        agent = steeringAgent as AllyAgent;
+        using (_profilerMarker.Auto()) {
+            agent = steeringAgent as AllyAgent;
 
-        desiredVelocity = Vector3.zero;
-        steeringVelocity = Vector3.zero;
+            desiredVelocity = Vector3.zero;
+            steeringVelocity = Vector3.zero;
 
-        neighbours.Clear();
-        if (agent.General != null) {
-            neighbours = GameManager.Instance.GetAlliesAssignedToGeneral(agent.General, agent);
+            neighbours.Clear();
+            if (agent.General != null) {
+                neighbours = GameManager.Instance.GetAlliesAssignedToGeneral(agent.General, agent);
+            }
+
+            desiredVelocity += Separation() * separationWeight;
+            desiredVelocity += Alignment() * alignmentWeight;
+            desiredVelocity += Cohesion() * cohesionWeight;
+
+            if (desiredVelocity.magnitude > 0) {
+                desiredVelocity.Normalize();
+                desiredVelocity *= SteeringAgent.GetMaxSpeedAllowed(steeringAgent);
+            }
+            else {
+                desiredVelocity = steeringAgent.CurrentVelocity;
+            }
+
+            steeringVelocity = desiredVelocity - steeringAgent.CurrentVelocity;
+            return steeringVelocity;
         }
-
-        desiredVelocity += Separation() * separationWeight;
-        desiredVelocity += Alignment() * alignmentWeight;
-        desiredVelocity += Cohesion() * cohesionWeight;
-
-        if (desiredVelocity.magnitude > 0) {
-            desiredVelocity.Normalize();
-            desiredVelocity *= SteeringAgent.GetMaxSpeedAllowed(steeringAgent);
-        }
-        else {
-            desiredVelocity = steeringAgent.CurrentVelocity;
-        }
-
-        steeringVelocity = desiredVelocity - steeringAgent.CurrentVelocity;
-        return steeringVelocity;
-
 
     }
 }

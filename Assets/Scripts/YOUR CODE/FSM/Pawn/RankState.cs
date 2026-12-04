@@ -1,6 +1,10 @@
-﻿using UnityEngine;
+﻿using Unity.Profiling;
+using UnityEngine;
 
 public class RankState: StateBase {
+
+    static ProfilerMarker _profilerMarkerUpdate = new ProfilerMarker("RankState.UpdateAndEvaluate");
+
     public override void Enter(AllyAgent agent) {
         base.Enter(agent);
 
@@ -18,37 +22,39 @@ public class RankState: StateBase {
 
     public override bool UpdateAndEvaluate(out string transition) {
 
+        using (_profilerMarkerUpdate.Auto()) {
 
+            if (attachedAgent.General != null) {
+                attachedAgent.GetComponent<ArriveBehaviour>().targetPosition = attachedAgent.General.transform.position;
+            }
+            else {
+                Debug.LogWarning("General is null for agent: " + attachedAgent.name);
+            }
 
-        if (attachedAgent.General != null) {
-            attachedAgent.GetComponent<ArriveBehaviour>().targetPosition = attachedAgent.General.transform.position;
-        }else {
-            Debug.LogWarning("General is null for agent: " + attachedAgent.name);
-        }
-
-        if (Helpers.HasLineOfSight(attachedAgent.transform.position, attachedAgent.General.transform.position) && (attachedAgent.transform.position - attachedAgent.General.transform.position).magnitude > 10f) {
-            transition = "Return";
-            return true;
-        }
-
-        Order? currentOrder = GameManager.Instance.RequestOrder(attachedAgent);
-        if (currentOrder == null) {
-            // No order has been issued, this shouldn't happen, but if it does, we should stay in this state and request a general
-            attachedAgent.UpdateGeneral(GameManager.Instance.RequestGeneral(attachedAgent));
-            transition = "";
-            return false;
-        }
-
-        switch (currentOrder.Value.type) {
-            case OrderType.Attack:
-                transition = "StartAttack";
+            if (Helpers.HasLineOfSight(attachedAgent.transform.position, attachedAgent.General.transform.position) &&
+                (attachedAgent.transform.position - attachedAgent.General.transform.position).magnitude > 10f) {
+                transition = "Return";
                 return true;
-            default:
+            }
+
+            Order? currentOrder = GameManager.Instance.RequestOrder(attachedAgent);
+            if (currentOrder == null) {
+                // No order has been issued, this shouldn't happen, but if it does, we should stay in this state and request a general
+                attachedAgent.UpdateGeneral(GameManager.Instance.RequestGeneral(attachedAgent));
                 transition = "";
                 return false;
+            }
+
+            switch (currentOrder.Value.type) {
+                case OrderType.Attack:
+                    transition = "StartAttack";
+                    return true;
+                default:
+                    transition = "";
+                    return false;
+            }
+
         }
-
-
     }
 
     public override void Exit() {
