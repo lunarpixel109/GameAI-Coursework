@@ -4,6 +4,13 @@ using UnityEngine;
 
     // AI Used to generate pseudocode for the Bresenham Line Algorithm and EstimateNormal. The code itself has been written by me.
 static class Helpers {
+    public static bool HasLineOfSight(Vector3 startPosition, Vector3 endPosition) {
+        Vector2Int startCell = new Vector2Int(Mathf.FloorToInt(startPosition.x), Mathf.FloorToInt(startPosition.y));
+        Vector2Int endCell = new Vector2Int(Mathf.FloorToInt(endPosition.x), Mathf.FloorToInt(endPosition.y));
+        List<Vector2Int> cells = GetLineOfSight(startCell, endCell);
+        return cells != null && cells.Count > 0 && cells[^1] == endCell;
+    }
+
     [CanBeNull]
     public static List<Vector2Int> GetLineOfSight(Vector2Int startCell, Vector2Int endCell) {
 
@@ -72,5 +79,11 @@ static class Helpers {
         }
 
         return new Vector3(step.x, step.y, 0).normalized;
+    }
+
+    public static Vector2 GetQuadrant(Vector3 position) {
+        int quadrantX = Mathf.FloorToInt(position.x / Map.MapWidth * 2);
+        int quadrantY = Mathf.FloorToInt(position.y / Map.MapHeight * 2);
+        return new Vector2(quadrantX, quadrantY);
     }
 }

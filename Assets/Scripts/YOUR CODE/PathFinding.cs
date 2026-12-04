@@ -9,6 +9,8 @@ public class Node {
     public float h; // heuristic cost to goal
     public float f; // total cost
 
+    public bool isWalkable => GameData.Instance.Map.IsNavigatable(x, y);
+
     public List<Node> connections;
     public List<float> costs;
 
@@ -31,21 +33,21 @@ public static class PathFinding {
 
         for (int x = 0; x < Map.MapHeight; x++) {
             for (int y = 0; y < Map.MapWidth; y++) {
-                if (!GameData.Instance.Map.IsNavigatable(x, y)) {
-                    continue;
-                }
-
                 Node node = new Node();
                 node.x = x;
                 node.y = y;
                 node.connections = new List<Node>();
                 node.costs = new List<float>();
+                node.g = float.PositiveInfinity;
                 map[x * Map.MapWidth + y] = node;
             }
         }
 
         foreach (Node node in map) {
-            // AI Autocomplete filled this function goes through all 8 directions and adds the neighboring nodes to the connections list if they are navigatable.
+            if (!node.isWalkable) {
+                continue;
+            }
+
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dy = -1; dy <= 1; dy++) {
                     if (dx == 0 && dy == 0) {
@@ -55,7 +57,13 @@ public static class PathFinding {
                     int neighborX = node.x + dx;
                     int neighborY = node.y + dy;
 
-                    if (neighborX < 0 || neighborX >= Map.MapHeight || neighborY < 0 || neighborY >= Map.MapWidth) {
+                    if (neighborX < 0 || neighborX >= Map.MapHeight || neighborY < 0 || neighborY >= Map.MapWidth || !GameData.Instance.Map.IsNavigatable(neighborX, neighborY)) {
+                        continue;
+                    }
+
+                    if (dx != 0 && dy != 0 &&
+                        (!GameData.Instance.Map.IsNavigatable(node.x + dx, node.y) ||
+                         !GameData.Instance.Map.IsNavigatable(node.x, node.y + dy))) {
                         continue;
                     }
 
@@ -73,16 +81,13 @@ public static class PathFinding {
                             case Map.Terrain.Water:
                                 node.costs.Add(1.75f);
                                 break;
-                            default:
-                                node.costs.Add(float.PositiveInfinity);
-                                Debug.LogWarning("Impassible or unknown terrain at (" + neighborX + ", " + neighborY + ")");
-                                break;
                         }
                     }
                 }
             }
         }
 
+        isMapInitialised = true;
     }
 
     public static float Heuristic(Node a, Node b) {
@@ -105,6 +110,13 @@ public static class PathFinding {
             return new List<Node>();
         }
 
+        foreach (Node node in map) {
+            node.g = float.PositiveInfinity;
+            node.h = 0;
+            node.f = float.PositiveInfinity;
+            node.parent = null;
+        }
+
         startNode.g = 0;
         startNode.h = Heuristic(startNode, goalNode);
         startNode.f = startNode.g + startNode.h;
@@ -112,7 +124,7 @@ public static class PathFinding {
         openList.Add(startNode);
 
         while (openList.Count > 0) {
-            openList.Sort((x, y) => x.f < y.f ? -1 : 1);
+            openList.Sort((x, y) => x.f.CompareTo(y.f));
             Node currentNode = openList[0];
             openList.RemoveAt(0);
 
@@ -158,7 +170,7 @@ public static class PathFinding {
             currentNode = currentNode.parent;
         }
         path.Reverse();
-        return SimplifyPath(path);
+        return path;
     }
 
     public static List<Node> SimplifyPath(List<Node> path) {
@@ -184,4 +196,3 @@ public static class PathFinding {
 
 
 }
-

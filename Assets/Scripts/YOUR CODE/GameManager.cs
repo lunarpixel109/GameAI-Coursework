@@ -30,6 +30,8 @@ public class GameManager : MonoBehaviour {
 
         List<AllyAgent> generalsSortedByDistance = new List<AllyAgent>(_generals);
         generalsSortedByDistance.Sort((a, b) => {
+            if (a == null || !a.gameObject.activeInHierarchy) return 1; // Nulls are considered greater (i.e., they go to the end of the list)
+            if (b == null || !b.gameObject.activeInHierarchy) return -1; // Nulls are considered greater (i.e., they go to the end of the list)
             float distanceA = (a.transform.position - other.transform.position).sqrMagnitude;
             float distanceB = (b.transform.position - other.transform.position).sqrMagnitude;
             return distanceA.CompareTo(distanceB);
@@ -116,10 +118,67 @@ public class GameManager : MonoBehaviour {
 
     }
 
+    public List<AllyAgent> GetAlliesAssignedToGeneral(AllyAgent general, AllyAgent requestingAlly, bool includeSelf = false) {
+        List<AllyAgent> assignedPawns = new List<AllyAgent>();
+        if (!includeSelf && general == requestingAlly) {
+            return assignedPawns; // Return empty list if the requesting ally is the general and includeSelf is false
+        }
+
+        if (!_generals.Contains(general)) {
+            #if UNITY_EDITOR
+            Debug.LogWarning($"General {general.name} is not registered in the GameManager.");
+            #endif
+            return assignedPawns;
+        }
+
+        if (!_pawns.ContainsValue(_generals.IndexOf(general))) {
+            #if UNITY_EDITOR
+            Debug.LogWarning($"No pawns are assigned to general {general.name}.");
+            #endif
+            return assignedPawns;
+        }
+
+        if (!_pawns[requestingAlly].Equals(_generals.IndexOf(general))) {
+            #if UNITY_EDITOR
+            Debug.LogWarning($"Requesting ally {requestingAlly.name} is not assigned to general {general.name}.");
+            #endif
+            return assignedPawns;
+        }
+
+        foreach (var kvp in _pawns) {
+            if (kvp.Value == _generals.IndexOf(general)) {
+                if (!includeSelf && kvp.Key == requestingAlly) {
+                    continue; // Skip the requesting ally if includeSelf is false
+                }
+                assignedPawns.Add(kvp.Key);
+            }
+        }
+
+        return assignedPawns;
+    }
+
 
     public AllyAgent RequestGeneral(AllyAgent requestingAlly) {
 
         AllyAgent closestGeneral = GetClosestGeneral(requestingAlly.transform.position);
+        if (closestGeneral == null) {
+            #if UNITY_EDITOR
+            Debug.LogWarning("No generals available to assign.");
+            #endif
+            if (_generals.Count < 1) {
+                return null;
+            } else {
+                // Run promotion logic
+                PromotionLogic();
+                closestGeneral = GetClosestGeneral(requestingAlly.transform.position);
+                if (closestGeneral == null) {
+#if UNITY_EDITOR
+                    Debug.LogWarning("No generals available even after promotion logic.");
+#endif
+                    return null;
+                }
+            }
+        }
         if (!closestGeneral.gameObject.activeInHierarchy) {
             #if UNITY_EDITOR
             Debug.LogWarning("No generals available to assign.");
@@ -192,28 +251,32 @@ public class GameManager : MonoBehaviour {
 
         for (int i = 0; i < _generals.Count; i++) {
             AllyAgent general = _generals[i];
-            if (general == null || !general.gameObject.activeInHierarchy) {
-                // Get all pawns assigned to destroyed general
-                List<AllyAgent> assignedPawns = new List<AllyAgent>();
-                foreach (var kvp in _pawns) {
-                    if (kvp.Value == i) {
-                        assignedPawns.Add(kvp.Key);
-                    }
-                }
+            if (general != null && general.gameObject.activeInHierarchy) {
+                continue;
+            }
 
-                // Promote the first pawn to general and reassign the rest
-                if (assignedPawns.Count > 0) {
-                    AllyAgent newGeneral = assignedPawns[0];
-                    _generals[i] = newGeneral;
-                    newGeneral.UpdateRole(Role.General);
+            List<AllyAgent> assignedPawns = new List<AllyAgent>();
+            foreach (var kvp in _pawns) {
+                AllyAgent pawn = kvp.Key;
+                if (kvp.Value == i && pawn != null && pawn.gameObject.activeInHierarchy && pawn.Role == Role.Pawn) {
+                    assignedPawns.Add(pawn);
                 }
+            }
 
-                for (int j = 1; j < assignedPawns.Count; j++) {
-                    AllyAgent pawn = assignedPawns[j];
-                    AllyAgent newGeneral = _generals[i];
-                    _pawns[pawn] = i; // Reassign to the new general
-                    pawn.UpdateGeneral(newGeneral);
-                }
+            if (assignedPawns.Count == 0) {
+                _generals[i] = null;
+                continue;
+            }
+
+            AllyAgent newGeneral = assignedPawns[0];
+            _generals[i] = newGeneral;
+            _pawns.Remove(newGeneral);
+            newGeneral.UpdateGeneral(null);
+            newGeneral.UpdateRole(Role.General);
+
+            for (int j = 1; j < assignedPawns.Count; j++) {
+                AllyAgent pawn = assignedPawns[j];
+                pawn.UpdateGeneral(newGeneral);
             }
         }
 
@@ -227,6 +290,10 @@ public class GameManager : MonoBehaviour {
         float closestDistance = float.MaxValue;
 
         foreach (AllyAgent general in _generals) {
+            if (general == null || !general.gameObject.activeInHierarchy) {
+                continue;
+            }
+
             float distance = Vector3.Distance(position, general.transform.position);
             if (distance < closestDistance) {
                 closestDistance = distance;
@@ -240,4 +307,3 @@ public class GameManager : MonoBehaviour {
 
 
 }
-

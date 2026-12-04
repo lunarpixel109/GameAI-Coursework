@@ -11,22 +11,38 @@ public class PathfindBehaviour: WeightedSteeringBehaviour {
     private List<Node> path;
 
     private int nodeIndex = 0;
+    private bool hasPathTarget;
 
     public override Vector3 UpdateBehaviour(SteeringAgent steeringAgent) {
 
-        if (targetPosition != previousTargetPosition) {
-            // Recalculate pathfinding logic here
+        if (!hasPathTarget || targetPosition != previousTargetPosition) {
             previousTargetPosition = targetPosition;
+            hasPathTarget = true;
             Vector2Int startGridPos = new Vector2Int(Mathf.FloorToInt(steeringAgent.transform.position.x), Mathf.FloorToInt(steeringAgent.transform.position.y));
             Vector2Int targetGridPos = new Vector2Int(Mathf.FloorToInt(targetPosition.x), Mathf.FloorToInt(targetPosition.y));
             path = PathFinding.FindPath(startGridPos, targetGridPos);
             nodeIndex = 0;
         }
 
-        if (path == null || nodeIndex >= path.Count) {
+        if (path == null) {
             desiredVelocity = Vector3.zero;
-            steeringVelocity = Vector3.zero;
-            return Vector3.zero; // No path or reached the end of the path
+            steeringVelocity = -steeringAgent.CurrentVelocity;
+            return steeringVelocity;
+        }
+
+        while (nodeIndex < path.Count) {
+            Node waypoint = path[nodeIndex];
+            Vector3 waypointPosition = new Vector3(waypoint.x + 0.5f, waypoint.y + 0.5f, 0);
+            if ((waypointPosition - steeringAgent.transform.position).sqrMagnitude > 0.25f) {
+                break;
+            }
+            nodeIndex++;
+        }
+
+        if (nodeIndex >= path.Count) {
+            desiredVelocity = Vector3.zero;
+            steeringVelocity = -steeringAgent.CurrentVelocity;
+            return steeringVelocity; // No path or reached the end of the path
         }
 
         Node nextNode = path[nodeIndex];

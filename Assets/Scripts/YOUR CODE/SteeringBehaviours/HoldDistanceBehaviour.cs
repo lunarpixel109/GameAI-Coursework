@@ -3,8 +3,8 @@
 
     public class HoldDistanceBehaviour: WeightedSteeringBehaviour {
 
-        public float safeDistance = 18f;
-        public float buffer = 2f;
+        public float safeDistance = 8f;
+        public float buffer = 1f;
 
         public override Vector3 UpdateBehaviour(SteeringAgent steeringAgent) {
             desiredVelocity = Vector3.zero;
@@ -14,7 +14,7 @@
                 Vector3 awayFrom = steeringAgent.transform.position - self.CurrentlyEngaged.transform.position;
                 awayFrom.z = 0;
                 float distance = awayFrom.magnitude;
-                if (distance < 0.0001f) {
+                if (distance > 0.0001f) {
                     Vector3 directionAway = awayFrom / distance;
                     if (distance < safeDistance - buffer) {
                         desiredVelocity = directionAway * self.GetMaxAllowedSpeed();

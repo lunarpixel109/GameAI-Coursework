@@ -4,9 +4,9 @@ using UnityEngine;
 public class WanderBehaviour : WeightedSteeringBehaviour {
 
     [SerializeField] private float wanderAngle = 0;
-    [SerializeField] private float wanderDistance = 5;
-    [SerializeField] private float wanderRadius = 4;
-    [SerializeField] private float wanderJitter = 5.5f;
+    [SerializeField] private float wanderDistance = 3;
+    [SerializeField] private float wanderRadius = 2.5f;
+    [SerializeField] private float wanderJitter = 2f;
 
 
     Vector3 storedHeading = Vector3.zero;
@@ -47,6 +47,6 @@ public class WanderBehaviour : WeightedSteeringBehaviour {
             circleCentre, wanderRadius, Color.cyan);
 
         DebugDrawLine("DebugWanderTarget " + GetType().Name,
-            circleCentre, wanderTarget, Color.green);
+            circleCentre, wanderTarget, Color.mediumVioletRed);
     }
 }

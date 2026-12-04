@@ -22,19 +22,21 @@ public class SupportState : StateBase
     public override bool UpdateAndEvaluate(out string transition) {
 
         SteeringAgent closestEnemy = SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
-        if ((closestEnemy != null) && ((closestEnemy.transform.position - attachedAgent.transform.position).magnitude < Attack.AllyGunData.range)) {
+        bool hasLineOfSight = closestEnemy != null && Helpers.HasLineOfSight(attachedAgent.transform.position, closestEnemy.transform.position);
+        if ((closestEnemy != null) && ((closestEnemy.transform.position - attachedAgent.transform.position).magnitude < Attack.AllyGunData.range) && hasLineOfSight) {
             transition = "EngagingEnemy";
             return true;
         }
 
         AllyAgent closestInCombatGeneral = GameManager.Instance.AreAnyInCombat(attachedAgent);
-        if (closestInCombatGeneral != null && (attachedAgent.transform.position - closestInCombatGeneral.transform.position).magnitude < 10.0f) {
+        if (closestInCombatGeneral != null && (attachedAgent.transform.position - closestInCombatGeneral.transform.position).magnitude < 2.0f) {
             transition = "ArrivedAtSupport";
             return true;
         }
 
-        if (closestInCombatGeneral != null) {
-
+        if (closestInCombatGeneral == null) {
+            transition = "SupportCancelled";
+            return true;
         }
 
         transition = "";

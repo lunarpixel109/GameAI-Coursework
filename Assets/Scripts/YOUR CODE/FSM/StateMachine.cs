@@ -19,6 +19,8 @@ public class StateMachine {
 
     public List<Transition> transitions;
 
+    private bool isInitialised;
+
 
     public StateMachine(AllyAgent agent, Dictionary<string, StateBase> states, List<Transition> transitions) {
         this.attachedAgent = agent;
@@ -28,7 +30,12 @@ public class StateMachine {
     }
 
     public void Initialise() {
+        if (isInitialised) {
+            return;
+        }
+
         states[currentState].Enter(attachedAgent);
+        isInitialised = true;
     }
 
     public void Update() {
@@ -52,7 +59,12 @@ public class StateMachine {
     }
 
     public void Exit() {
+        if (!isInitialised) {
+            return;
+        }
+
         states[currentState].Exit();
+        isInitialised = false;
     }
 
 

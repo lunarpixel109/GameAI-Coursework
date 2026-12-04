@@ -4,23 +4,27 @@ using UnityEngine;
 // AI Used to generate pseudocode for the Avoid Behaviour. The code itself has been written by me.
 public class AvoidBehaviour: WeightedSteeringBehaviour {
 
-    [SerializeField] private float baseLength = 2;
+    [SerializeField] private float baseLength = 5;
     [SerializeField] private float scalingFactor = 1f;
 
-    [SerializeField] private float sideScale = 0.7f;
+    [SerializeField] private float sideScale = 0.8f;
     [SerializeField] private float whiskerAngle = 35 * Mathf.Deg2Rad;
 
 
 
     private Vector3 storedHeading = Vector3.zero;
+    public bool IsAvoidingObstacle { get; private set; }
 
     public override Vector3 UpdateBehaviour(SteeringAgent steeringAgent) {
 
         if (!Mathf.Approximately(steeringAgent.CurrentVelocity.magnitude, 0)) {
             storedHeading = steeringAgent.CurrentVelocity.normalized;
+        } else if (storedHeading == Vector3.zero) {
+            storedHeading = transform.up;
         }
 
         Vector3 heading = storedHeading;
+        IsAvoidingObstacle = false;
 
         Vector3 leftFeeler = Rotate2D(heading, -whiskerAngle);
         Vector3 rightFeeler = Rotate2D(heading, whiskerAngle);
@@ -43,6 +47,14 @@ public class AvoidBehaviour: WeightedSteeringBehaviour {
             return Vector3.zero;
         }
 
+        if (!centerResult.Item1 && leftResult.Item1 && rightResult.Item1) {
+            desiredVelocity = steeringAgent.CurrentVelocity;
+            steeringVelocity = Vector3.zero;
+            return Vector3.zero;
+        }
+
+        IsAvoidingObstacle = true;
+
         if (leftResult.Item1 && rightResult.Item1 && centerResult.Item1) {
             avoidDirection = -heading;
             strength = Mathf.Max(leftResult.Item2, rightResult.Item2, centerResult.Item2);
@@ -63,8 +75,7 @@ public class AvoidBehaviour: WeightedSteeringBehaviour {
             avoidDirection = Vector3.Normalize(centerResult.Item3 + sideways);
             strength = centerResult.Item2;
 
-        }
-        else {
+        } else {
             Vector3 push = leftResult.Item3 * leftResult.Item2 + rightResult.Item3 * rightResult.Item2;
             avoidDirection = Vector3.Normalize(push);
             strength = Mathf.Max(leftResult.Item2, rightResult.Item2);
@@ -75,7 +86,7 @@ public class AvoidBehaviour: WeightedSteeringBehaviour {
         }
 
         desiredVelocity = avoidDirection * SteeringAgent.GetMaxSpeedAllowed(steeringAgent);
-        steeringVelocity = (desiredVelocity - steeringAgent.CurrentVelocity) * strength;
+        steeringVelocity = (desiredVelocity - steeringAgent.CurrentVelocity) * Mathf.Pow(strength, 2);
         return steeringVelocity;
     }
 

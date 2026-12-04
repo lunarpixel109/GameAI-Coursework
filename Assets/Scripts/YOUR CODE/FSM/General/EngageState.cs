@@ -11,13 +11,17 @@ public class EngageState : StateBase {
         attachedAgent.GetComponent<ArriveBehaviour>().enabled = false;
 
         attachedAgent.GetComponent<HoldDistanceBehaviour>().enabled = true;
+
+        GameManager.Instance.IssueOrder(attachedAgent, new Order { targetCell = null, type = OrderType.Attack });
     }
 
     public override bool UpdateAndEvaluate(out string transition) {
         // Evaluate the current state and determine if a transition is needed
 
         SteeringAgent closestEnemy = SteeringAgent.GetNearestAgent(attachedAgent.transform.position, GameData.Instance.enemies);
-        if (closestEnemy == null || (closestEnemy.transform.position - attachedAgent.transform.position).magnitude > Attack.AllyRocketData.range) {
+        if (closestEnemy == null ||
+            (closestEnemy.transform.position - attachedAgent.transform.position).sqrMagnitude > Attack.AllyGunData.range * Attack.AllyGunData.range ||
+            !Helpers.HasLineOfSight(attachedAgent.transform.position, closestEnemy.transform.position)) {
             transition = "EnemyDefeated";
             return true;
         }
